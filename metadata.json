@@ -1,0 +1,6 @@
+{
+  "name": "Zorvex AI",
+  "description": "Futuristic personal AI assistant with voice, vision, document analysis, automation, and device controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

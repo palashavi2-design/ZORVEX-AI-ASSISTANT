@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Zorvex AI</string>
+    <string name="app_tagline">Beyond Intelligence.</string>
+    <string name="notification_listener_label">Zorvex Notification Assistant</string>
+    <string name="bg_service_channel_name">Zorvex Background Engine</string>
+    <string name="bg_service_channel_desc">Shows active microphone and wake-word status for Hey ZORVEX</string>
+    <string name="reminder_channel_name">Zorvex Reminders &amp; Automations</string>
+    <string name="reminder_channel_desc">Delivers scheduled reminders and automation notifications</string>
+</resources>
