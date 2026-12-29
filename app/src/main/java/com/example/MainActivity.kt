@@ -9,7 +9,7 @@ import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.configureAppCheck
-import com.example.navigation.ZorvexRootApp
+import com.example.navigation.ZorvexAppGate
 import com.example.ui.theme.ZorvexAiTheme
 
 class MainActivity : ComponentActivity() {
@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
             val windowSizeClass = calculateWindowSizeClass(this)
 
             ZorvexAiTheme(darkTheme = settings.darkThemeEnabled) {
-                ZorvexRootApp(widthSizeClass = windowSizeClass.widthSizeClass)
+                ZorvexAppGate(widthSizeClass = windowSizeClass.widthSizeClass)
             }
         }
     }

@@ -6,4 +6,13 @@
     <string name="bg_service_channel_desc">Shows active microphone and wake-word status for Hey ZORVEX</string>
     <string name="reminder_channel_name">Zorvex Reminders &amp; Automations</string>
     <string name="reminder_channel_desc">Delivers scheduled reminders and automation notifications</string>
+    <string name="auth_card_title">Google Account Access</string>
+    <string name="auth_card_subtitle">Sign in with your Google account to secure your ZORVEX workspace and sync your profile.</string>
+    <string name="auth_feature_identity">Verified Google Identity via Jetpack Credential Manager</string>
+    <string name="auth_feature_sync">Encrypted profile and preference sync across sessions</string>
+    <string name="auth_feature_privacy">Private user-isolated storage protected by security rules</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_checking_session">Checking saved Google session…</string>
+    <string name="auth_sign_out">Sign Out</string>
 </resources>

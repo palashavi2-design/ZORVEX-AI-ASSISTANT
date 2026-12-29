@@ -43,7 +43,9 @@ fun SettingsScreen(
     onToggleDarkTheme: (Boolean) -> Unit,
     onToggleMemory: (Boolean) -> Unit,
     onOpenBatteryOptSettings: () -> Unit,
-    onNavigate: (NavRoute) -> Unit
+    onNavigate: (NavRoute) -> Unit,
+    userEmail: String = "",
+    onSignOut: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -124,11 +126,27 @@ fun SettingsScreen(
 
         item {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Text("Google Account", style = MaterialTheme.typography.titleMedium, color = ElectricCyan)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (userEmail.isNotBlank()) "Signed in as $userEmail" else "Signed in with Google",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) {
+                    Text("Sign Out")
+                }
+            }
+        }
+
+        item {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Text("About ZORVEX AI", style = MaterialTheme.typography.titleMedium, color = ElectricCyan)
                 Spacer(Modifier.height(4.dp))
                 Text("ZORVEX AI — Beyond Intelligence.", style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    "Powered by Firebase AI Logic (Gemini Hydrogen & Gemini Live), Room, DataStore, WorkManager, CameraX, and Android Keystore encryption.",
+                    "Powered by Firebase AI Logic (Gemini Hydrogen & Gemini Live), Firebase Auth, Firestore, Room, DataStore, WorkManager, CameraX, and Android Keystore encryption.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

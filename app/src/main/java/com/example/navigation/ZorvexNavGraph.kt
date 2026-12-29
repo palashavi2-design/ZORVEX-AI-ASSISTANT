@@ -51,32 +51,48 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.ZorvexApplication
+import com.example.auth.UserProfileRepository
+import com.example.auth.authStateFlow
+import com.example.auth.signOutWithCredentialManager
 import com.example.core.NavRoute
+import com.example.data.preferences.ZorvexSettingsState
+import com.example.ui.CloudProfileUiState
 import com.example.ui.IntegrationsSecurityViewModel
+import com.example.ui.UserAccountViewModel
 import com.example.ui.VisionDocumentsViewModel
 import com.example.ui.ZorvexViewModel
 import com.example.ui.components.ConfirmationActionDialog
 import com.example.ui.components.FloatingAssistantSheet
 import com.example.ui.components.ZorvexTopBar
+import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.AutomationScreen
 import com.example.ui.screens.CameraVisionScreen
 import com.example.ui.screens.ChatScreen
@@ -92,14 +108,103 @@ import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SmartHomeScreen
 import com.example.ui.screens.VoiceAssistantScreen
 import com.example.ui.theme.ElectricCyan
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
+
+@Composable
+fun ZorvexAppGate(
+    widthSizeClass: WindowWidthSizeClass,
+    auth: FirebaseAuth = Firebase.auth
+) {
+    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    val user = currentUser
+    if (user == null) {
+        AuthScreen(onAuthSuccess = { })
+    } else {
+        val uid = user.uid
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val credentialManager = remember(context) { CredentialManager.create(context) }
+
+        key(uid) {
+            val mainViewModel: ZorvexViewModel = viewModel(key = "main_$uid")
+            val visionDocsViewModel: VisionDocumentsViewModel = viewModel(key = "vision_$uid")
+            val integrationsViewModel: IntegrationsSecurityViewModel = viewModel(key = "integrations_$uid")
+            val userAccountViewModel: UserAccountViewModel = viewModel(
+                key = "account_$uid",
+                factory = viewModelFactory {
+                    initializer {
+                        val app = checkNotNull(this[APPLICATION_KEY]) as ZorvexApplication
+                        val databaseId = app.getString(R.string.firestore_database_id)
+                        val db = FirebaseFirestore.getInstance(databaseId)
+                        UserAccountViewModel(
+                            repository = UserProfileRepository(db, auth),
+                            preferences = app.container.preferences,
+                            currentUserId = uid
+                        )
+                    }
+                }
+            )
+
+            LaunchedEffect(uid) {
+                userAccountViewModel.syncOnSignIn(user)
+            }
+
+            val cloudProfileState by userAccountViewModel.cloudProfileState.collectAsStateWithLifecycle()
+            val syncMessage by userAccountViewModel.syncMessage.collectAsStateWithLifecycle()
+
+            ZorvexRootApp(
+                widthSizeClass = widthSizeClass,
+                mainViewModel = mainViewModel,
+                visionDocsViewModel = visionDocsViewModel,
+                integrationsViewModel = integrationsViewModel,
+                userEmail = user.email.orEmpty(),
+                userPhotoUrl = user.photoUrl?.toString(),
+                cloudProfileState = cloudProfileState,
+                syncMessage = syncMessage,
+                onSaveProfileCloud = { name, role, instructions, currentSettings ->
+                    userAccountViewModel.pushProfileUpdate(
+                        displayName = name,
+                        userRole = role,
+                        personality = currentSettings.personality,
+                        language = currentSettings.language,
+                        customInstructions = instructions
+                    )
+                },
+                onSyncSettingsCloud = { updatedSettings ->
+                    userAccountViewModel.syncSettingsSnapshot(updatedSettings)
+                },
+                onSignOut = {
+                    signOutWithCredentialManager(
+                        credentialManager = credentialManager,
+                        scope = scope,
+                        onBeforeSignOut = {
+                            mainViewModel.setBackgroundMode(false)
+                            mainViewModel.closeFloatingAssistant()
+                        }
+                    )
+                }
+            )
+        }
+    }
+}
 
 @Composable
 fun ZorvexRootApp(
     widthSizeClass: WindowWidthSizeClass,
     mainViewModel: ZorvexViewModel = viewModel(),
     visionDocsViewModel: VisionDocumentsViewModel = viewModel(),
-    integrationsViewModel: IntegrationsSecurityViewModel = viewModel()
+    integrationsViewModel: IntegrationsSecurityViewModel = viewModel(),
+    userEmail: String = "",
+    userPhotoUrl: String? = null,
+    cloudProfileState: CloudProfileUiState = CloudProfileUiState.Loading,
+    syncMessage: String? = null,
+    onSaveProfileCloud: (String, String, String, ZorvexSettingsState) -> Unit = { _, _, _, _ -> },
+    onSyncSettingsCloud: (ZorvexSettingsState) -> Unit = {},
+    onSignOut: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -190,17 +295,20 @@ fun ZorvexRootApp(
                     } else null
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         AsyncImage(
-                            model = R.drawable.img_zorvex_avatar_1798455583548,
+                            model = userPhotoUrl ?: R.drawable.img_zorvex_avatar_1798455583548,
                             contentDescription = "ZORVEX emblem",
-                            placeholder = previewPainter,
-                            error = previewPainter,
+                            placeholder = previewPainter ?: painterResource(R.drawable.img_zorvex_avatar_1798455583548),
+                            error = painterResource(R.drawable.img_zorvex_avatar_1798455583548),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.size(44.dp).clip(CircleShape)
                         )
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text("ZORVEX AI", style = MaterialTheme.typography.titleLarge, color = ElectricCyan)
-                            Text("Beyond Intelligence.", style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                text = userEmail.ifBlank { "Beyond Intelligence." },
+                                style = MaterialTheme.typography.labelSmall
+                            )
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -510,7 +618,10 @@ fun ZorvexRootApp(
                                 SettingsScreen(
                                     settings = settings,
                                     backgroundRunning = backgroundRunning,
-                                    onSelectLanguage = { mainViewModel.setLanguage(it) },
+                                    onSelectLanguage = {
+                                        mainViewModel.setLanguage(it)
+                                        onSyncSettingsCloud(settings.copy(language = it))
+                                    },
                                     onSelectVoice = { mainViewModel.setVoiceName(it) },
                                     onSetVoiceSpeed = { mainViewModel.setVoiceSpeed(it) },
                                     onToggleBackground = { mainViewModel.setBackgroundMode(it) },
@@ -521,17 +632,30 @@ fun ZorvexRootApp(
                                     onToggleDarkTheme = { mainViewModel.setDarkTheme(it) },
                                     onToggleMemory = { mainViewModel.setMemoryEnabled(it) },
                                     onOpenBatteryOptSettings = { mainViewModel.container.permissionManager.openBatteryOptimizationSettings() },
-                                    onNavigate = { navigateTo(it) }
+                                    onNavigate = { navigateTo(it) },
+                                    userEmail = userEmail,
+                                    onSignOut = onSignOut
                                 )
                             }
 
                             composable(NavRoute.PROFILE.route) {
                                 ProfileScreen(
                                     settings = settings,
+                                    userEmail = userEmail,
+                                    userPhotoUrl = userPhotoUrl,
+                                    cloudProfileState = cloudProfileState,
+                                    syncMessage = syncMessage,
                                     memoryCount = memories.size,
                                     routineCount = routines.size,
-                                    onSelectPersonality = { mainViewModel.setPersonality(it) },
-                                    onSaveProfile = { n, r, i -> mainViewModel.updateProfile(n, r, i) }
+                                    onSelectPersonality = {
+                                        mainViewModel.setPersonality(it)
+                                        onSyncSettingsCloud(settings.copy(personality = it))
+                                    },
+                                    onSaveProfile = { n, r, i ->
+                                        mainViewModel.updateProfile(n, r, i)
+                                        onSaveProfileCloud(n, r, i, settings)
+                                    },
+                                    onSignOut = onSignOut
                                 )
                             }
                         }

@@ -1,0 +1,72 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated ZORVEX AI user profile synced via Google Sign-In.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the signed-in Google user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in ZORVEX AI."
+        },
+        "email": {
+          "type": "string",
+          "description": "Google account email address (PII, restricted to owner)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional Google profile photo URL."
+        },
+        "userRole": {
+          "type": "string",
+          "description": "Operator role or title."
+        },
+        "personalityId": {
+          "type": "string",
+          "description": "Selected ZORVEX AI personality preset ID."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "hi", "bn"],
+          "description": "Preferred assistant language code."
+        },
+        "customInstructions": {
+          "type": "string",
+          "description": "Custom assistant instructions authored by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "userRole",
+        "personalityId",
+        "languageCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-user authenticated profile and preference sync document."
+    }
+  }
+}

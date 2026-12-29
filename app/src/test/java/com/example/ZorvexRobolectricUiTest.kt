@@ -1,14 +1,16 @@
 package com.example
 
 import android.content.Context
+import androidx.activity.compose.setContent
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import com.example.navigation.ZorvexRootApp
+import com.example.ui.theme.ZorvexAiTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -30,7 +32,24 @@ class ZorvexRobolectricUiTest {
     }
 
     @Test
+    fun `cold start renders Google Sign-In gate when unauthenticated`() {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("auth_core_orb").assertIsDisplayed()
+        composeRule.onNodeWithTag("google_sign_in_button").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun `dashboard renders core orb and navigates to chat and device control`() {
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                ZorvexAiTheme(darkTheme = true) {
+                    ZorvexRootApp(
+                        widthSizeClass = WindowWidthSizeClass.Compact,
+                        userEmail = "operator@zorvex.ai"
+                    )
+                }
+            }
+        }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("home_core_orb").assertIsDisplayed()
 
