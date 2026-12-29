@@ -135,6 +135,9 @@ class ZorvexViewModel(application: Application) : AndroidViewModel(application) 
     private val _deviceStatusMessage = MutableStateFlow<String?>(null)
     val deviceStatusMessage: StateFlow<String?> = _deviceStatusMessage.asStateFlow()
 
+    private val _hardwareSummary = MutableStateFlow(container.deviceControlEngine.readDeviceHardwareSummary())
+    val hardwareSummary: StateFlow<String> = _hardwareSummary.asStateFlow()
+
     // Automation State
     val routines: StateFlow<List<AutomationRoutineEntity>> = container.automationEngine.routinesFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -161,6 +164,7 @@ class ZorvexViewModel(application: Application) : AndroidViewModel(application) 
         _flashlightOn.value = container.deviceControlEngine.isFlashlightOn
         _dndEnabled.value = container.deviceControlEngine.isDndEnabled()
         _bluetoothStatus.value = container.deviceControlEngine.readBluetoothStatus()
+        _hardwareSummary.value = container.deviceControlEngine.readDeviceHardwareSummary()
     }
 
     fun loadInstalledApps() {
@@ -513,6 +517,33 @@ class ZorvexViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun openLocationSettings() {
+        container.deviceControlEngine.openLocationSettings()
+    }
+
+    fun launchSystemCamera() {
+        val res = container.deviceControlEngine.launchSystemCamera()
+        _deviceStatusMessage.value = res.getOrElse { it.message }
+    }
+
+    fun shareText(text: String) {
+        if (text.isBlank()) return
+        com.example.core.FileShareHelper.shareText(getApplication(), text, "ZORVEX Share")
+    }
+
+    fun clearAppCache() {
+        viewModelScope.launch {
+            val ctx = getApplication<Application>()
+            val deletedBytes = ctx.cacheDir?.walkBottomUp()?.filter { it.isFile }?.sumOf {
+                val len = it.length()
+                if (it.delete()) len else 0L
+            } ?: 0L
+            val mb = deletedBytes / (1024f * 1024f)
+            _deviceStatusMessage.value = "Cleared %.2f MB of temporary cache.".format(mb)
+            refreshTelemetry()
+        }
+    }
+
     // Settings & Profile mutations
     fun setLanguage(lang: SupportedLanguage) = viewModelScope.launch { container.preferences.setLanguage(lang) }
     fun setPersonality(p: AiPersonality) = viewModelScope.launch { container.preferences.setPersonality(p) }
@@ -526,6 +557,12 @@ class ZorvexViewModel(application: Application) : AndroidViewModel(application) 
     fun setTemporaryChat(b: Boolean) = viewModelScope.launch { container.preferences.setTemporaryChatMode(b) }
     fun setConfirmSensitive(b: Boolean) = viewModelScope.launch { container.preferences.setConfirmSensitiveActions(b) }
     fun setSpeakNotifications(b: Boolean) = viewModelScope.launch { container.preferences.setSpeakNotificationsAloud(b) }
+    fun setOnboardingCompleted(b: Boolean) = viewModelScope.launch { container.preferences.setOnboardingCompleted(b) }
+    fun setRgbEdgeLighting(b: Boolean) = viewModelScope.launch { container.preferences.setRgbEdgeLightingEnabled(b) }
+    fun setVoiceResponseEnabled(b: Boolean) = viewModelScope.launch { container.preferences.setVoiceResponseEnabled(b) }
+    fun setNotificationSoundEnabled(b: Boolean) = viewModelScope.launch { container.preferences.setNotificationSoundEnabled(b) }
+    fun setEditorExportDefaults(res: String, fps: Int, fmt: String) =
+        viewModelScope.launch { container.preferences.setEditorExportDefaults(res, fps, fmt) }
     fun updateProfile(name: String, role: String, instructions: String) =
         viewModelScope.launch { container.preferences.updateProfile(name, role, instructions) }
 }

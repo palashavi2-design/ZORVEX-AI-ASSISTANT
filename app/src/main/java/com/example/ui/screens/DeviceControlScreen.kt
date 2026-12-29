@@ -75,7 +75,11 @@ fun DeviceControlScreen(
     onScheduleReminder: (String, Long) -> Unit,
     onRequestDialer: (String) -> Unit,
     onRequestSms: (String, String) -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    hardwareSummary: String = "",
+    onOpenLocationSettings: () -> Unit = {},
+    onLaunchCamera: () -> Unit = {},
+    onShareText: (String) -> Unit = {}
 ) {
     LaunchedEffect(Unit) {
         onLoadApps()
@@ -121,10 +125,10 @@ fun DeviceControlScreen(
             }
         }
 
-        // Battery Telemetry Dashboard
+        // Battery & Hardware Telemetry Dashboard
         item {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Battery Telemetry", style = MaterialTheme.typography.titleMedium, color = ElectricCyan)
+                Text("Device & Battery Telemetry", style = MaterialTheme.typography.titleMedium, color = ElectricCyan)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     "Charge: ${battery.percentage}% (${battery.chargingSource}) • Health: ${battery.healthLabel}",
@@ -135,6 +139,14 @@ fun DeviceControlScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (hardwareSummary.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        hardwareSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = EmeraldPulse
+                    )
+                }
             }
         }
 
@@ -233,22 +245,48 @@ fun DeviceControlScreen(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {
-                        if (permissions.locationGranted) {
-                            onFetchLocation()
-                        } else {
-                            locationLauncher.launch(
-                                arrayOf(
-                                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                                    Manifest.permission.ACCESS_FINE_LOCATION
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            if (permissions.locationGranted) {
+                                onFetchLocation()
+                            } else {
+                                locationLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                                        Manifest.permission.ACCESS_FINE_LOCATION
+                                    )
                                 )
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(if (permissions.locationGranted) "Check Current Location" else "Grant & Read Location")
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(if (permissions.locationGranted) "Check Location" else "Grant Location")
+                    }
+                    OutlinedButton(
+                        onClick = onOpenLocationSettings,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Location Settings")
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(
+                        onClick = onLaunchCamera,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Launch Camera")
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            val telemetryReport = "ZORVEX Device Telemetry:\nBattery ${battery.percentage}% (${battery.chargingSource})\nNetwork: ${network.transportType}\n$hardwareSummary"
+                            onShareText(telemetryReport)
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Share Telemetry")
+                    }
                 }
             }
         }

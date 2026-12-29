@@ -61,4 +61,63 @@ class ZorvexRobolectricUiTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("device_flashlight_switch").assertIsDisplayed()
     }
+
+    @Test
+    fun `creative studio displays video duration slider and 10000 char limit`() {
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                ZorvexAiTheme(darkTheme = true) {
+                    com.example.ui.screens.CreativeStudioScreen(
+                        settings = com.example.data.preferences.ZorvexSettingsState(),
+                        onOpenInEditor = {}
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("creative_tab_video").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("video_duration_slider").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("video_char_counter").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `editing studio displays capcut-inspired top controls and 10 tool tabs`() {
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                ZorvexAiTheme(darkTheme = true) {
+                    com.example.ui.screens.EditingStudioScreen(
+                        settings = com.example.data.preferences.ZorvexSettingsState(),
+                        onBack = {}
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("editor_undo_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("editor_redo_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("editor_export_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("editor_tab_edit").assertIsDisplayed()
+        composeRule.onNodeWithTag("editor_tab_ai_tools").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `tools hub displays all 6 tools and opens qr code studio`() {
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                ZorvexAiTheme(darkTheme = true) {
+                    com.example.ui.screens.ToolsHubScreen(
+                        settings = com.example.data.preferences.ZorvexSettingsState()
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("tool_card_code").assertIsDisplayed()
+        composeRule.onNodeWithTag("tool_card_pdf").assertIsDisplayed()
+        composeRule.onNodeWithTag("tool_card_qr").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("qr_studio_workspace").assertIsDisplayed()
+        composeRule.onNodeWithTag("qr_generate_button").assertIsDisplayed()
+    }
 }

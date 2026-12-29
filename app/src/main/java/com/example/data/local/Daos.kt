@@ -180,3 +180,46 @@ interface SecurityAuditDao {
     @Query("DELETE FROM security_audits")
     suspend fun clearAudits()
 }
+
+@Dao
+interface CreativeAssetDao {
+    @Query("SELECT * FROM creative_assets ORDER BY createdAt DESC LIMIT 100")
+    fun observeAssets(): Flow<List<CreativeAssetEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAsset(asset: CreativeAssetEntity): Long
+
+    @Query("DELETE FROM creative_assets WHERE id = :id")
+    suspend fun deleteAsset(id: Long)
+
+    @Query("DELETE FROM creative_assets")
+    suspend fun clearAll()
+}
+
+@Dao
+interface EditorProjectDao {
+    @Query("SELECT * FROM editor_projects ORDER BY updatedAt DESC LIMIT 50")
+    fun observeProjects(): Flow<List<EditorProjectEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertProject(project: EditorProjectEntity): Long
+
+    @Query("DELETE FROM editor_projects WHERE id = :id")
+    suspend fun deleteProject(id: Long)
+}
+
+@Dao
+interface ToolHistoryDao {
+    @Query("SELECT * FROM tool_history WHERE toolType = :toolType ORDER BY createdAt DESC LIMIT 80")
+    fun observeByTool(toolType: String): Flow<List<ToolHistoryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHistory(item: ToolHistoryEntity): Long
+
+    @Query("DELETE FROM tool_history WHERE id = :id")
+    suspend fun deleteHistory(id: Long)
+
+    @Query("DELETE FROM tool_history WHERE toolType = :toolType")
+    suspend fun clearByTool(toolType: String)
+}
+

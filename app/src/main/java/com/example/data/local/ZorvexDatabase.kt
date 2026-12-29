@@ -17,9 +17,12 @@ import androidx.room.RoomDatabase
         SmartHomeIntegrationEntity::class,
         SmartHomeDeviceEntity::class,
         PcCompanionEntity::class,
-        SecurityAuditEntity::class
+        SecurityAuditEntity::class,
+        CreativeAssetEntity::class,
+        EditorProjectEntity::class,
+        ToolHistoryEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class ZorvexDatabase : RoomDatabase() {
@@ -31,6 +34,9 @@ abstract class ZorvexDatabase : RoomDatabase() {
     abstract fun smartHomeDao(): SmartHomeDao
     abstract fun pcCompanionDao(): PcCompanionDao
     abstract fun securityAuditDao(): SecurityAuditDao
+    abstract fun creativeAssetDao(): CreativeAssetDao
+    abstract fun editorProjectDao(): EditorProjectDao
+    abstract fun toolHistoryDao(): ToolHistoryDao
 
     companion object {
         @Volatile

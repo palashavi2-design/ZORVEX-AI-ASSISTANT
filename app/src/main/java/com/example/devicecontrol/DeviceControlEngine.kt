@@ -208,6 +208,40 @@ class DeviceControlEngine(private val context: Context) {
         context.startActivity(intent)
     }
 
+    fun openLocationSettings() {
+        val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
+
+    fun launchSystemCamera(): Result<String> {
+        return try {
+            val intent = Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            Result.success("Launched device camera.")
+        } catch (e: Exception) {
+            Result.failure(IllegalStateException("No camera app available to launch."))
+        }
+    }
+
+    fun readDeviceHardwareSummary(): String {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val memInfo = android.app.ActivityManager.MemoryInfo()
+        am?.getMemoryInfo(memInfo)
+        val totalRamGb = memInfo.totalMem / (1024f * 1024f * 1024f)
+        val availRamGb = memInfo.availMem / (1024f * 1024f * 1024f)
+        val statFs = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+        val freeStorageGb = statFs.availableBytes / (1024f * 1024f * 1024f)
+        return "${Build.MANUFACTURER.uppercase()} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • RAM %.1f/%.1f GB free • Storage %.1f GB free".format(
+            availRamGb,
+            totalRamGb,
+            freeStorageGb
+        )
+    }
+
     fun readBatteryTelemetry(): BatteryTelemetry {
         val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
@@ -286,6 +320,7 @@ class DeviceControlEngine(private val context: Context) {
                 return Result.success("Opened Wi-Fi settings.")
             }
             "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS
+            "location", "gps" -> Settings.ACTION_LOCATION_SOURCE_SETTINGS
             "dnd", "do not disturb" -> Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS
             "display", "brightness" -> Settings.ACTION_DISPLAY_SETTINGS
             "battery" -> Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS

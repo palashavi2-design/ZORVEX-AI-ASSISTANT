@@ -20,6 +20,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Computer
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Security
@@ -54,8 +56,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,21 +96,27 @@ import com.example.ui.VisionDocumentsViewModel
 import com.example.ui.ZorvexViewModel
 import com.example.ui.components.ConfirmationActionDialog
 import com.example.ui.components.FloatingAssistantSheet
+import com.example.ui.components.RgbEdgeLightingOverlay
 import com.example.ui.components.ZorvexTopBar
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.AutomationScreen
 import com.example.ui.screens.CameraVisionScreen
 import com.example.ui.screens.ChatScreen
+import com.example.ui.screens.CreativeStudioScreen
 import com.example.ui.screens.DeviceControlScreen
 import com.example.ui.screens.DocumentsScreen
+import com.example.ui.screens.EditingStudioScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.MemoryScreen
 import com.example.ui.screens.NotificationsScreen
+import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.PcCompanionScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.screens.SecurityCenterScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SmartHomeScreen
+import com.example.ui.screens.SplashScreen
+import com.example.ui.screens.ToolsHubScreen
 import com.example.ui.screens.VoiceAssistantScreen
 import com.example.ui.theme.ElectricCyan
 import com.google.firebase.Firebase
@@ -155,39 +166,51 @@ fun ZorvexAppGate(
 
             val cloudProfileState by userAccountViewModel.cloudProfileState.collectAsStateWithLifecycle()
             val syncMessage by userAccountViewModel.syncMessage.collectAsStateWithLifecycle()
+            val gateSettings by mainViewModel.settings.collectAsStateWithLifecycle()
+            val gatePerms by mainViewModel.permissions.collectAsStateWithLifecycle()
+            var splashDone by rememberSaveable(uid) { mutableStateOf(false) }
 
-            ZorvexRootApp(
-                widthSizeClass = widthSizeClass,
-                mainViewModel = mainViewModel,
-                visionDocsViewModel = visionDocsViewModel,
-                integrationsViewModel = integrationsViewModel,
-                userEmail = user.email.orEmpty(),
-                userPhotoUrl = user.photoUrl?.toString(),
-                cloudProfileState = cloudProfileState,
-                syncMessage = syncMessage,
-                onSaveProfileCloud = { name, role, instructions, currentSettings ->
-                    userAccountViewModel.pushProfileUpdate(
-                        displayName = name,
-                        userRole = role,
-                        personality = currentSettings.personality,
-                        language = currentSettings.language,
-                        customInstructions = instructions
-                    )
-                },
-                onSyncSettingsCloud = { updatedSettings ->
-                    userAccountViewModel.syncSettingsSnapshot(updatedSettings)
-                },
-                onSignOut = {
-                    signOutWithCredentialManager(
-                        credentialManager = credentialManager,
-                        scope = scope,
-                        onBeforeSignOut = {
-                            mainViewModel.setBackgroundMode(false)
-                            mainViewModel.closeFloatingAssistant()
-                        }
-                    )
-                }
-            )
+            when {
+                !splashDone -> SplashScreen(onSplashComplete = { splashDone = true })
+                !gateSettings.onboardingCompleted -> OnboardingScreen(
+                    permissions = gatePerms,
+                    onRefreshPermissions = { mainViewModel.refreshTelemetry() },
+                    onOpenOverlaySettings = { mainViewModel.container.permissionManager.openOverlaySettings() },
+                    onComplete = { mainViewModel.setOnboardingCompleted(true) }
+                )
+                else -> ZorvexRootApp(
+                    widthSizeClass = widthSizeClass,
+                    mainViewModel = mainViewModel,
+                    visionDocsViewModel = visionDocsViewModel,
+                    integrationsViewModel = integrationsViewModel,
+                    userEmail = user.email.orEmpty(),
+                    userPhotoUrl = user.photoUrl?.toString(),
+                    cloudProfileState = cloudProfileState,
+                    syncMessage = syncMessage,
+                    onSaveProfileCloud = { name, role, instructions, currentSettings ->
+                        userAccountViewModel.pushProfileUpdate(
+                            displayName = name,
+                            userRole = role,
+                            personality = currentSettings.personality,
+                            language = currentSettings.language,
+                            customInstructions = instructions
+                        )
+                    },
+                    onSyncSettingsCloud = { updatedSettings ->
+                        userAccountViewModel.syncSettingsSnapshot(updatedSettings)
+                    },
+                    onSignOut = {
+                        signOutWithCredentialManager(
+                            credentialManager = credentialManager,
+                            scope = scope,
+                            onBeforeSignOut = {
+                                mainViewModel.setBackgroundMode(false)
+                                mainViewModel.closeFloatingAssistant()
+                            }
+                        )
+                    }
+                )
+            }
         }
     }
 }
@@ -246,6 +269,8 @@ fun ZorvexRootApp(
     val locationStatus by mainViewModel.locationStatus.collectAsStateWithLifecycle()
     val installedApps by mainViewModel.installedApps.collectAsStateWithLifecycle()
     val deviceStatusMessage by mainViewModel.deviceStatusMessage.collectAsStateWithLifecycle()
+    val hardwareSummary by mainViewModel.hardwareSummary.collectAsStateWithLifecycle()
+    var pendingEditorMediaUri by remember { mutableStateOf<android.net.Uri?>(null) }
 
     val routines by mainViewModel.routines.collectAsStateWithLifecycle()
     val routineLogs by mainViewModel.routineLogs.collectAsStateWithLifecycle()
@@ -496,7 +521,11 @@ fun ZorvexRootApp(
                                     onScheduleReminder = { t, mins -> mainViewModel.scheduleReminder(t, mins) },
                                     onRequestDialer = { mainViewModel.requestDialerWithConfirmation(it) },
                                     onRequestSms = { n, b -> mainViewModel.requestSmsWithConfirmation(n, b) },
-                                    onRefresh = { mainViewModel.refreshTelemetry() }
+                                    onRefresh = { mainViewModel.refreshTelemetry() },
+                                    hardwareSummary = hardwareSummary,
+                                    onOpenLocationSettings = { mainViewModel.openLocationSettings() },
+                                    onLaunchCamera = { mainViewModel.launchSystemCamera() },
+                                    onShareText = { mainViewModel.shareText(it) }
                                 )
                             }
 
@@ -512,6 +541,28 @@ fun ZorvexRootApp(
                                     onDeleteRoutine = { mainViewModel.deleteRoutine(it) },
                                     onClearLogs = { mainViewModel.clearRoutineLogs() }
                                 )
+                            }
+
+                            composable(NavRoute.CREATIVE_STUDIO.route) {
+                                CreativeStudioScreen(
+                                    settings = settings,
+                                    onOpenInEditor = { uri ->
+                                        pendingEditorMediaUri = uri
+                                        navigateTo(NavRoute.EDITING_STUDIO)
+                                    }
+                                )
+                            }
+
+                            composable(NavRoute.EDITING_STUDIO.route) {
+                                EditingStudioScreen(
+                                    settings = settings,
+                                    initialMediaUri = pendingEditorMediaUri,
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
+
+                            composable(NavRoute.TOOLS_HUB.route) {
+                                ToolsHubScreen(settings = settings)
                             }
 
                             composable(NavRoute.VISION.route) {
@@ -634,7 +685,13 @@ fun ZorvexRootApp(
                                     onOpenBatteryOptSettings = { mainViewModel.container.permissionManager.openBatteryOptimizationSettings() },
                                     onNavigate = { navigateTo(it) },
                                     userEmail = userEmail,
-                                    onSignOut = onSignOut
+                                    onSignOut = onSignOut,
+                                    onToggleRgbEdgeLighting = { mainViewModel.setRgbEdgeLighting(it) },
+                                    onToggleVoiceResponse = { mainViewModel.setVoiceResponseEnabled(it) },
+                                    onToggleNotificationSound = { mainViewModel.setNotificationSoundEnabled(it) },
+                                    onSetEditorDefaults = { r, f, fmt -> mainViewModel.setEditorExportDefaults(r, f, fmt) },
+                                    onClearCache = { mainViewModel.clearAppCache() },
+                                    onReplayOnboarding = { mainViewModel.setOnboardingCompleted(false) }
                                 )
                             }
 
@@ -677,6 +734,12 @@ fun ZorvexRootApp(
                     onClose = { mainViewModel.closeFloatingAssistant() },
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
+
+                // Optional on-screen visual RGB edge lighting overlay
+                RgbEdgeLightingOverlay(
+                    enabled = settings.rgbEdgeLightingEnabled,
+                    assistantState = assistantState
+                )
             }
         }
     }
@@ -694,6 +757,9 @@ private fun iconForRoute(route: NavRoute): ImageVector = when (route) {
     NavRoute.VOICE -> Icons.Default.Mic
     NavRoute.DEVICE_CONTROL -> Icons.Default.Tune
     NavRoute.AUTOMATION -> Icons.Default.Bolt
+    NavRoute.CREATIVE_STUDIO -> Icons.Default.AutoAwesome
+    NavRoute.EDITING_STUDIO -> Icons.Default.VideoLibrary
+    NavRoute.TOOLS_HUB -> Icons.Default.Build
     NavRoute.VISION -> Icons.Default.CameraAlt
     NavRoute.DOCUMENTS -> Icons.Default.Description
     NavRoute.NOTIFICATIONS -> Icons.Default.Notifications

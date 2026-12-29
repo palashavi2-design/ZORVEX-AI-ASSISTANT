@@ -121,3 +121,38 @@ data class SecurityAuditEntity(
     val riskLevel: String,
     val timestamp: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "creative_assets")
+data class CreativeAssetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val assetType: String, // "IMAGE", "VIDEO", "STORYBOARD", "THUMBNAIL"
+    val mode: String, // "Text-to-Image", "Text-to-Video", etc.
+    val style: String,
+    val aspectRatio: String,
+    val prompt: String,
+    val durationSeconds: Int = 0,
+    val filePath: String = "",
+    val metadataJson: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "editor_projects")
+data class EditorProjectEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val projectJson: String,
+    val exportedPath: String = "",
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "tool_history")
+data class ToolHistoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val toolType: String, // "CODE", "PDF", "QR", "TRANSLATOR", "MATH", "STUDY"
+    val title: String,
+    val inputSummary: String,
+    val outputContent: String,
+    val extraJson: String = "",
+    val createdAt: Long = System.currentTimeMillis()
+)
+

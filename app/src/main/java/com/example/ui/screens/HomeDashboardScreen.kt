@@ -23,8 +23,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Computer
@@ -34,6 +36,7 @@ import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
@@ -75,6 +78,7 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.TelemetryChip
 import com.example.ui.components.VoiceWaveformVisualizer
 import com.example.ui.components.ZorvexCoreOrb
+import com.example.ui.components.ZorvexMetallicZEmblem
 import com.example.ui.theme.AmberTelemetry
 import com.example.ui.theme.BrightCyan
 import com.example.ui.theme.CobaltBlue
@@ -152,17 +156,27 @@ fun HomeDashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text(
-                                text = "ZORVEX AI",
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = ElectricCyan
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            ZorvexMetallicZEmblem(
+                                size = 44.dp,
+                                assistantState = assistantState,
+                                animated = true
                             )
-                            Text(
-                                text = "Beyond Intelligence.",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column {
+                                Text(
+                                    text = "ZORVEX AI",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = ElectricCyan
+                                )
+                                Text(
+                                    text = "Beyond Intelligence.",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         TelemetryChip(
                             icon = Icons.Default.Bolt,
@@ -361,6 +375,24 @@ fun HomeDashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                QuickActionTile(
+                    icon = Icons.Default.AutoAwesome,
+                    label = "Creative Studio",
+                    active = false,
+                    onClick = { onNavigate(NavRoute.CREATIVE_STUDIO) }
+                )
+                QuickActionTile(
+                    icon = Icons.Default.VideoLibrary,
+                    label = "Editing Studio",
+                    active = false,
+                    onClick = { onNavigate(NavRoute.EDITING_STUDIO) }
+                )
+                QuickActionTile(
+                    icon = Icons.Default.Build,
+                    label = "Tools Hub",
+                    active = false,
+                    onClick = { onNavigate(NavRoute.TOOLS_HUB) }
+                )
                 QuickActionTile(
                     icon = if (flashlightOn) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,
                     label = if (flashlightOn) "Torch ON" else "Torch OFF",

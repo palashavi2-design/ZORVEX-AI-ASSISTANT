@@ -14,6 +14,9 @@ import com.example.pccompanion.PcCompanionEngine
 import com.example.permissions.PermissionManager
 import com.example.security.CryptoManager
 import com.example.smarthome.SmartHomeEngine
+import com.example.creative.CreativeStudioEngine
+import com.example.editor.VideoEditorEngine
+import com.example.tools.ToolsHubEngine
 import com.example.vision.VisionRepository
 import com.example.voice.VoiceEngine
 import com.example.wakeword.WakeWordEngine
@@ -44,5 +47,8 @@ class AppContainer(context: Context) {
     val visionRepository = VisionRepository(appContext, geminiAiEngine)
     val documentProcessor = DocumentProcessor(appContext, database.documentDao(), geminiAiEngine)
     val notificationAssistant = NotificationAssistant(database.notificationDao(), geminiAiEngine)
+    val creativeStudioEngine = CreativeStudioEngine(appContext, database.creativeAssetDao(), geminiAiEngine)
+    val videoEditorEngine = VideoEditorEngine(appContext, database.editorProjectDao(), geminiAiEngine)
+    val toolsHubEngine = ToolsHubEngine(appContext, database.toolHistoryDao(), geminiAiEngine)
     val assistantCoordinator = AssistantCoordinator(geminiAiEngine, automationEngine, voiceEngine)
 }

@@ -39,7 +39,16 @@ data class ZorvexSettingsState(
     val userRole: String = "Personal Operator",
     val customInstructions: String = "",
     val aiRequestsCount: Int = 0,
-    val seededDefaults: Boolean = false
+    val seededDefaults: Boolean = false,
+    val onboardingCompleted: Boolean = false,
+    val rgbEdgeLightingEnabled: Boolean = true,
+    val voiceResponseEnabled: Boolean = true,
+    val notificationSoundEnabled: Boolean = false,
+    val floatingPosX: Int = 24,
+    val floatingPosY: Int = 180,
+    val editorDefaultResolution: String = "1080p",
+    val editorDefaultFps: Int = 30,
+    val editorDefaultFormat: String = "MP4"
 )
 
 class ZorvexPreferences(private val context: Context) {
@@ -67,6 +76,15 @@ class ZorvexPreferences(private val context: Context) {
         val CUSTOM_INSTRUCTIONS = stringPreferencesKey("custom_instructions")
         val AI_REQUESTS_COUNT = intPreferencesKey("ai_requests_count")
         val SEEDED_DEFAULTS = booleanPreferencesKey("seeded_defaults")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val RGB_EDGE_LIGHTING = booleanPreferencesKey("rgb_edge_lighting")
+        val VOICE_RESPONSE_ENABLED = booleanPreferencesKey("voice_response_enabled")
+        val NOTIFICATION_SOUND_ENABLED = booleanPreferencesKey("notification_sound_enabled")
+        val FLOATING_POS_X = intPreferencesKey("floating_pos_x")
+        val FLOATING_POS_Y = intPreferencesKey("floating_pos_y")
+        val EDITOR_RES = stringPreferencesKey("editor_default_res")
+        val EDITOR_FPS = intPreferencesKey("editor_default_fps")
+        val EDITOR_FMT = stringPreferencesKey("editor_default_fmt")
     }
 
     val settingsFlow: Flow<ZorvexSettingsState> = context.zorvexDataStore.data.map { prefs ->
@@ -94,7 +112,16 @@ class ZorvexPreferences(private val context: Context) {
             userRole = prefs[Keys.USER_ROLE] ?: "Personal Operator",
             customInstructions = prefs[Keys.CUSTOM_INSTRUCTIONS] ?: "",
             aiRequestsCount = prefs[Keys.AI_REQUESTS_COUNT] ?: 0,
-            seededDefaults = prefs[Keys.SEEDED_DEFAULTS] ?: false
+            seededDefaults = prefs[Keys.SEEDED_DEFAULTS] ?: false,
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+            rgbEdgeLightingEnabled = prefs[Keys.RGB_EDGE_LIGHTING] ?: true,
+            voiceResponseEnabled = prefs[Keys.VOICE_RESPONSE_ENABLED] ?: true,
+            notificationSoundEnabled = prefs[Keys.NOTIFICATION_SOUND_ENABLED] ?: false,
+            floatingPosX = prefs[Keys.FLOATING_POS_X] ?: 24,
+            floatingPosY = prefs[Keys.FLOATING_POS_Y] ?: 180,
+            editorDefaultResolution = prefs[Keys.EDITOR_RES] ?: "1080p",
+            editorDefaultFps = prefs[Keys.EDITOR_FPS] ?: 30,
+            editorDefaultFormat = prefs[Keys.EDITOR_FMT] ?: "MP4"
         )
     }
 
@@ -183,5 +210,36 @@ class ZorvexPreferences(private val context: Context) {
 
     suspend fun markDefaultsSeeded() {
         context.zorvexDataStore.edit { it[Keys.SEEDED_DEFAULTS] = true }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.zorvexDataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun setRgbEdgeLightingEnabled(enabled: Boolean) {
+        context.zorvexDataStore.edit { it[Keys.RGB_EDGE_LIGHTING] = enabled }
+    }
+
+    suspend fun setVoiceResponseEnabled(enabled: Boolean) {
+        context.zorvexDataStore.edit { it[Keys.VOICE_RESPONSE_ENABLED] = enabled }
+    }
+
+    suspend fun setNotificationSoundEnabled(enabled: Boolean) {
+        context.zorvexDataStore.edit { it[Keys.NOTIFICATION_SOUND_ENABLED] = enabled }
+    }
+
+    suspend fun setFloatingPosition(x: Int, y: Int) {
+        context.zorvexDataStore.edit {
+            it[Keys.FLOATING_POS_X] = x
+            it[Keys.FLOATING_POS_Y] = y
+        }
+    }
+
+    suspend fun setEditorExportDefaults(resolution: String, fps: Int, format: String) {
+        context.zorvexDataStore.edit {
+            it[Keys.EDITOR_RES] = resolution
+            it[Keys.EDITOR_FPS] = fps
+            it[Keys.EDITOR_FMT] = format
+        }
     }
 }

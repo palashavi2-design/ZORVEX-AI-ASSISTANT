@@ -45,7 +45,13 @@ fun SettingsScreen(
     onOpenBatteryOptSettings: () -> Unit,
     onNavigate: (NavRoute) -> Unit,
     userEmail: String = "",
-    onSignOut: () -> Unit = {}
+    onSignOut: () -> Unit = {},
+    onToggleRgbEdgeLighting: (Boolean) -> Unit = {},
+    onToggleVoiceResponse: (Boolean) -> Unit = {},
+    onToggleNotificationSound: (Boolean) -> Unit = {},
+    onSetEditorDefaults: (String, Int, String) -> Unit = { _, _, _ -> },
+    onClearCache: () -> Unit = {},
+    onReplayOnboarding: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -84,6 +90,7 @@ fun SettingsScreen(
                     valueRange = 0.6f..1.8f
                 )
                 SettingToggleRow("Prefer Gemini Live Real-Time Voice", settings.useGeminiLive, onToggleGeminiLive)
+                SettingToggleRow("Voice Responses (TTS) Enabled", settings.voiceResponseEnabled, onToggleVoiceResponse)
             }
         }
 
@@ -93,7 +100,9 @@ fun SettingsScreen(
                 Spacer(Modifier.height(6.dp))
                 SettingToggleRow("Hey ZORVEX Background Mode", backgroundRunning, onToggleBackground)
                 SettingToggleRow("Silent Background Responses", settings.silentBackgroundMode, onToggleSilentBackground)
+                SettingToggleRow("Notification Sound", settings.notificationSoundEnabled, onToggleNotificationSound)
                 SettingToggleRow("Floating Siri-like Assistant", settings.floatingAssistantEnabled, onToggleFloating)
+                SettingToggleRow("On-Screen RGB Edge Lighting", settings.rgbEdgeLightingEnabled, onToggleRgbEdgeLighting)
                 SettingToggleRow("Mute Microphone", settings.micMuted) { onToggleMicMute() }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = onOpenBatteryOptSettings, modifier = Modifier.fillMaxWidth()) {
@@ -110,16 +119,56 @@ fun SettingsScreen(
 
         item {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Text("Editing Studio Export Defaults", style = MaterialTheme.typography.titleMedium, color = ElectricCyan)
+                Spacer(Modifier.height(6.dp))
+                Text("Default Resolution (${settings.editorDefaultResolution})", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("720p", "1080p", "2K", "4K").forEach { res ->
+                        FilterChip(
+                            selected = settings.editorDefaultResolution == res,
+                            onClick = { onSetEditorDefaults(res, settings.editorDefaultFps, settings.editorDefaultFormat) },
+                            label = { Text(res) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("Default Frame Rate (${settings.editorDefaultFps} fps)", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(24, 30, 60).forEach { fps ->
+                        FilterChip(
+                            selected = settings.editorDefaultFps == fps,
+                            onClick = { onSetEditorDefaults(settings.editorDefaultResolution, fps, settings.editorDefaultFormat) },
+                            label = { Text("$fps fps") }
+                        )
+                    }
+                }
+            }
+        }
+
+        item {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Text("Appearance, Memory & Shortcuts", style = MaterialTheme.typography.titleMedium, color = ElectricCyan)
                 Spacer(Modifier.height(6.dp))
                 SettingToggleRow("Dark Futuristic Theme", settings.darkThemeEnabled, onToggleDarkTheme)
                 SettingToggleRow("AI Memory Enabled", settings.memoryEnabled, onToggleMemory)
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(onClick = { onNavigate(NavRoute.CREATIVE_STUDIO) }) { Text("Creative Studio") }
+                    OutlinedButton(onClick = { onNavigate(NavRoute.EDITING_STUDIO) }) { Text("Editing Studio") }
+                    OutlinedButton(onClick = { onNavigate(NavRoute.TOOLS_HUB) }) { Text("Tools Hub") }
                     OutlinedButton(onClick = { onNavigate(NavRoute.NOTIFICATIONS) }) { Text("Notifications") }
                     OutlinedButton(onClick = { onNavigate(NavRoute.SMART_HOME) }) { Text("Smart Home") }
                     OutlinedButton(onClick = { onNavigate(NavRoute.PC_COMPANION) }) { Text("PC Companion") }
                     OutlinedButton(onClick = { onNavigate(NavRoute.SECURITY) }) { Text("Security Center") }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onClearCache, modifier = Modifier.weight(1f)) {
+                        Text("Clear Cache")
+                    }
+                    OutlinedButton(onClick = onReplayOnboarding, modifier = Modifier.weight(1f)) {
+                        Text("Replay Intro")
+                    }
                 }
             }
         }
