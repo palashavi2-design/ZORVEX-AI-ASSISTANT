@@ -12,6 +12,12 @@ import com.example.data.preferences.ZorvexPreferences
 import com.example.data.preferences.ZorvexSettingsState
 import com.example.devicecontrol.DeviceControlEngine
 import com.example.memory.MemoryManager
+import com.example.plugins.AppPluginRegistry
+import com.example.plugins.PluginActionCategory
+import com.example.plugins.YouTubeAppPlugin
+import com.example.plugins.YouTubeDataApiClient
+import com.example.plugins.YouTubeOAuthManager
+import com.example.plugins.YouTubeVideoUpdateSpec
 import com.example.security.CommandAllowlist
 import com.example.smarthome.SmartHomeEngine
 import com.google.firebase.Firebase
@@ -74,7 +80,10 @@ class GeminiAiEngine(
     private val automationEngine: AutomationEngine,
     private val memoryManager: MemoryManager,
     private val smartHomeEngine: SmartHomeEngine,
-    private val securityAuditDao: SecurityAuditDao
+    private val securityAuditDao: SecurityAuditDao,
+    private val appPluginRegistry: AppPluginRegistry? = null,
+    private val youTubeOAuthManager: YouTubeOAuthManager? = null,
+    private val youTubeDataApiClient: YouTubeDataApiClient? = null
 ) {
 
     private val functionDeclarations: List<FunctionDeclaration> by lazy {
@@ -169,6 +178,31 @@ class GeminiAiEngine(
                     "title" to Schema.string(description = "Short title"),
                     "content" to Schema.string(description = "Memory detail")
                 )
+            ),
+            FunctionDeclaration(
+                name = "youtube_plugin_action",
+                description = "Execute an action using the YouTube App Plugin ONLY (open YouTube, search YouTube, play a YouTube video URL/ID, open Shorts, Subscriptions, or a Channel).",
+                parameters = mapOf(
+                    "action" to Schema.string(description = "One of: open_home, search, play_video, shorts, subscriptions, channel"),
+                    "query" to Schema.string(description = "Search text, YouTube URL or Video ID, or @channel handle", nullable = true)
+                ),
+                optionalParameters = listOf("query")
+            ),
+            FunctionDeclaration(
+                name = "youtube_studio_manage",
+                description = "Modify an authenticated YouTube creator's video title, description, tags, privacyStatus (public/unlisted/private), categoryId, madeForKids, embeddable, or upload an SRT caption track. Requires user confirmation and OAuth connection in App Plugins.",
+                parameters = mapOf(
+                    "operation" to Schema.string(description = "update_video or add_caption"),
+                    "videoId" to Schema.string(description = "11-char YouTube video ID or URL"),
+                    "title" to Schema.string(description = "Updated video title", nullable = true),
+                    "description" to Schema.string(description = "Updated video description", nullable = true),
+                    "tagsCsv" to Schema.string(description = "Comma-separated tags", nullable = true),
+                    "privacyStatus" to Schema.string(description = "public, unlisted, or private", nullable = true),
+                    "captionLanguage" to Schema.string(description = "ISO caption language code e.g. en, hi, bn", nullable = true),
+                    "captionName" to Schema.string(description = "Caption track label", nullable = true),
+                    "captionSrt" to Schema.string(description = "SRT caption content for add_caption", nullable = true)
+                ),
+                optionalParameters = listOf("title", "description", "tagsCsv", "privacyStatus", "captionLanguage", "captionName", "captionSrt")
             )
         )
     }
@@ -276,7 +310,7 @@ class GeminiAiEngine(
             if (responseCalls.isNotEmpty()) {
                 val fnParts = mutableListOf<FunctionResponsePart>()
                 for (call in responseCalls) {
-                    val outcome = executeAllowlistedTool(call, settings.confirmSensitiveActions)
+                    val outcome = executeAllowlistedTool(call, settings)
                     toolActions.add(outcome.summary)
                     if (outcome.pendingConfirmation != null) {
                         pendingConfirmation = outcome.pendingConfirmation
@@ -389,8 +423,9 @@ class GeminiAiEngine(
 
     private suspend fun executeAllowlistedTool(
         call: FunctionCallPart,
-        confirmSensitive: Boolean
+        settings: ZorvexSettingsState
     ): ToolExecResult {
+        val confirmSensitive = settings.confirmSensitiveActions
         if (!CommandAllowlist.isAllowed(call.name)) {
             securityAuditDao.insertAudit(
                 SecurityAuditEntity(
@@ -402,15 +437,22 @@ class GeminiAiEngine(
             return ToolExecResult(false, "Blocked: '${call.name}' is not in the allowlisted command registry.")
         }
 
+        if ((call.name == "youtube_plugin_action" || call.name == "youtube_studio_manage") && !settings.youtubePluginEnabled) {
+            return ToolExecResult(false, "YouTube Plugin is currently disabled in App Plugins settings.")
+        }
+
+        val requiresPrompt = CommandAllowlist.requiresConfirmation(call.name, confirmSensitive) ||
+            (call.name == "youtube_plugin_action" && settings.youtubeConfirmLaunch)
+
         securityAuditDao.insertAudit(
             SecurityAuditEntity(
                 eventType = "AI_TOOL_CALL",
                 description = "Executed tool '${call.name}'",
-                riskLevel = if (CommandAllowlist.requiresConfirmation(call.name, confirmSensitive)) "SENSITIVE" else "LOW"
+                riskLevel = if (requiresPrompt) "SENSITIVE" else "LOW"
             )
         )
 
-        if (CommandAllowlist.requiresConfirmation(call.name, confirmSensitive)) {
+        if (requiresPrompt) {
             val confirmation = buildPendingConfirmation(call)
             if (confirmation != null) {
                 return ToolExecResult(
@@ -460,8 +502,46 @@ class GeminiAiEngine(
                     onConfirm = { deviceControlEngine.setDoNotDisturb(enable).getOrElse { it.message ?: "Failed" } }
                 )
             }
+            "youtube_plugin_action" -> {
+                val action = call.args["action"]?.jsonPrimitive?.content ?: "open_home"
+                val query = call.args["query"]?.jsonPrimitive?.content.orEmpty()
+                val category = mapYoutubeAction(action)
+                PendingConfirmation(
+                    id = UUID.randomUUID().toString(),
+                    title = "Confirm YouTube Plugin Action",
+                    description = "Allow ZORVEX YouTube Plugin to perform '${category.label}'?",
+                    actionName = "youtube_plugin_action",
+                    parametersSummary = "Action: ${category.label}${if (query.isNotBlank()) "\nQuery: $query" else ""}",
+                    onConfirm = {
+                        appPluginRegistry?.youTubePlugin?.executeAction(category, query)?.summary
+                            ?: "YouTube Plugin unavailable."
+                    }
+                )
+            }
+            "youtube_studio_manage" -> {
+                val op = call.args["operation"]?.jsonPrimitive?.content ?: "update_video"
+                val rawVideo = call.args["videoId"]?.jsonPrimitive?.content.orEmpty()
+                val videoId = YouTubeAppPlugin.extractYouTubeVideoId(rawVideo) ?: rawVideo
+                PendingConfirmation(
+                    id = UUID.randomUUID().toString(),
+                    title = "Confirm YouTube Studio Change",
+                    description = "Allow ZORVEX YouTube Studio to run '$op' on video $videoId?",
+                    actionName = "youtube_studio_manage",
+                    parametersSummary = "Operation: $op\nVideo: $videoId",
+                    onConfirm = { executeYoutubeStudioCall(call).summary }
+                )
+            }
             else -> null
         }
+    }
+
+    private fun mapYoutubeAction(raw: String): PluginActionCategory = when (raw.lowercase()) {
+        "search" -> PluginActionCategory.SEARCH
+        "play_video", "play", "watch" -> PluginActionCategory.PLAY_VIDEO
+        "shorts" -> PluginActionCategory.SHORTS
+        "subscriptions", "subs" -> PluginActionCategory.SUBSCRIPTIONS
+        "channel" -> PluginActionCategory.CHANNEL
+        else -> PluginActionCategory.OPEN_HOME
     }
 
     private suspend fun executeImmediateTool(call: FunctionCallPart): ToolExecResult {
@@ -544,7 +624,93 @@ class GeminiAiEngine(
                 memoryManager.saveMemory(category = cat, title = title, content = content)
                 ToolExecResult(true, "Saved memory '$title' under $cat.")
             }
+            "youtube_plugin_action" -> {
+                val plugin = appPluginRegistry?.youTubePlugin
+                    ?: return ToolExecResult(false, "YouTube Plugin is not initialized.")
+                val action = call.args["action"]?.jsonPrimitive?.content ?: "open_home"
+                val query = call.args["query"]?.jsonPrimitive?.content.orEmpty()
+                val outcome = plugin.executeAction(mapYoutubeAction(action), query)
+                ToolExecResult(outcome.success, outcome.summary)
+            }
+            "youtube_studio_manage" -> executeYoutubeStudioCall(call)
             else -> ToolExecResult(false, "Unsupported tool call.")
+        }
+    }
+
+    private suspend fun executeYoutubeStudioCall(call: FunctionCallPart): ToolExecResult {
+        val token = youTubeOAuthManager?.currentAccessToken()
+            ?: return ToolExecResult(
+                false,
+                "YouTube Studio full access requires OAuth authorization. Open App Plugins -> YouTube Studio and tap 'Connect Full Access'."
+            )
+        val api = youTubeDataApiClient
+            ?: return ToolExecResult(false, "YouTube Data API client unavailable.")
+        val op = call.args["operation"]?.jsonPrimitive?.content ?: "update_video"
+        val rawVideo = call.args["videoId"]?.jsonPrimitive?.content.orEmpty()
+        val videoId = YouTubeAppPlugin.extractYouTubeVideoId(rawVideo) ?: rawVideo.trim()
+        if (videoId.isBlank()) {
+            return ToolExecResult(false, "Provide a valid YouTube Video ID or URL.")
+        }
+
+        return if (op == "add_caption") {
+            val lang = call.args["captionLanguage"]?.jsonPrimitive?.content ?: "en"
+            val name = call.args["captionName"]?.jsonPrimitive?.content ?: "ZORVEX Captions"
+            val srt = call.args["captionSrt"]?.jsonPrimitive?.content.orEmpty()
+            val res = api.uploadCaption(token, videoId, lang, name, isDraft = false, captionContent = srt)
+            res.fold(
+                onSuccess = {
+                    appPluginRegistry?.youTubePlugin?.logStudioEvent(
+                        "AI Studio • Caption Uploaded",
+                        "$videoId ($lang)",
+                        "Caption track ${it.captionId} added"
+                    )
+                    ToolExecResult(true, "Caption track '${it.name}' ($lang) uploaded to $videoId.")
+                },
+                onFailure = { ToolExecResult(false, it.message ?: "Caption upload failed.") }
+            )
+        } else {
+            val currentList = api.fetchVideosByIds(token, listOf(videoId)).getOrNull()
+            val existing = currentList?.firstOrNull()
+                ?: return ToolExecResult(false, "Could not load video $videoId from your YouTube channel.")
+            val newTitle = call.args["title"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: existing.title
+            val newDesc = call.args["description"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: existing.description
+            val tagsCsv = call.args["tagsCsv"]?.jsonPrimitive?.content
+            val newTags = if (!tagsCsv.isNullOrBlank()) {
+                tagsCsv.split(",").map { it.trim() }.filter { it.isNotBlank() }
+            } else {
+                existing.tags
+            }
+            val newPrivacy = call.args["privacyStatus"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+                ?: existing.privacyStatus
+            val updated = api.updateVideoMetadataAndSettings(
+                token,
+                YouTubeVideoUpdateSpec(
+                    videoId = videoId,
+                    title = newTitle,
+                    description = newDesc,
+                    tags = newTags,
+                    categoryId = existing.categoryId,
+                    privacyStatus = newPrivacy,
+                    madeForKids = existing.madeForKids,
+                    embeddable = existing.embeddable,
+                    publicStatsViewable = existing.publicStatsViewable,
+                    license = existing.license,
+                    defaultLanguage = existing.defaultLanguage,
+                    defaultAudioLanguage = existing.defaultAudioLanguage,
+                    publishAt = existing.publishAt
+                )
+            )
+            updated.fold(
+                onSuccess = {
+                    appPluginRegistry?.youTubePlugin?.logStudioEvent(
+                        "AI Studio • Video Updated",
+                        videoId,
+                        "Title='${it.title}', Privacy=${it.privacyStatus}, Tags=${it.tags.size}"
+                    )
+                    ToolExecResult(true, "Updated video '${it.title}' (${it.privacyStatus}, ${it.tags.size} tags).")
+                },
+                onFailure = { ToolExecResult(false, it.message ?: "Video update failed.") }
+            )
         }
     }
 }

@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
@@ -392,6 +393,12 @@ fun HomeDashboardScreen(
                     label = "Tools Hub",
                     active = false,
                     onClick = { onNavigate(NavRoute.TOOLS_HUB) }
+                )
+                QuickActionTile(
+                    icon = Icons.Default.SmartDisplay,
+                    label = "YouTube Plugin",
+                    active = settings.youtubePluginEnabled,
+                    onClick = { onNavigate(NavRoute.PLUGINS) }
                 )
                 QuickActionTile(
                     icon = if (flashlightOn) Icons.Default.FlashlightOn else Icons.Default.FlashlightOff,

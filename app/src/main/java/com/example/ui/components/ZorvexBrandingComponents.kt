@@ -36,8 +36,18 @@ import com.example.ui.theme.ElectricCyan
 import com.example.ui.theme.EmeraldPulse
 import com.example.ui.theme.PlasmaViolet
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
+import coil.compose.AsyncImage
+import com.example.R
+
 /**
- * Custom 3D metallic Z symbol inside a futuristic holographic AI Core with electric blue and cyan RGB halo.
+ * Upgraded 3D titanium Z symbol inside a futuristic holographic AI Core with electric blue and cyan RGB halo.
  */
 @Composable
 fun ZorvexMetallicZEmblem(
@@ -77,108 +87,64 @@ fun ZorvexMetallicZEmblem(
         label = "emblem_accent"
     )
 
-    Canvas(
+    val cornerShape = RoundedCornerShape(size * 0.24f)
+    val previewPainter = if (LocalInspectionMode.current) {
+        painterResource(R.drawable.ic_zorvex_logo_pro_1798536177344)
+    } else null
+
+    Box(
         modifier = modifier
             .size(size)
-            .semantics { contentDescription = "ZORVEX 3D metallic Z AI Core logo" }
+            .semantics { contentDescription = "ZORVEX 3D metallic Z AI Core logo" },
+        contentAlignment = Alignment.Center
     ) {
-        val w = this.size.width
-        val h = this.size.height
-        val c = Offset(w / 2f, h / 2f)
-        val r = this.size.minDimension / 2f
-        val effectivePulse = if (animated) pulse else 1f
-        val effectiveSpin = if (animated) spin else 0f
-
-        // Deep black rounded-square core backdrop
-        drawRoundRect(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0xFF0A1428), Color(0xFF03050B)),
-                center = c,
-                radius = r
-            ),
-            topLeft = Offset.Zero,
-            size = Size(w, h),
-            cornerRadius = CornerRadius(r * 0.44f, r * 0.44f)
+        AsyncImage(
+            model = R.drawable.ic_zorvex_logo_pro_1798536177344,
+            contentDescription = null,
+            placeholder = previewPainter,
+            error = painterResource(R.drawable.ic_zorvex_logo_pro_1798536177344),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(size * 0.055f)
+                .clip(cornerShape)
         )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = this.size.width
+            val h = this.size.height
+            val c = Offset(w / 2f, h / 2f)
+            val r = this.size.minDimension / 2f
+            val effectivePulse = if (animated) pulse else 1f
+            val effectiveSpin = if (animated) spin else 0f
 
-        // Holographic RGB aura
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    ElectricCyan.copy(alpha = 0.34f * effectivePulse),
-                    CobaltBlue.copy(alpha = 0.16f),
-                    Color.Transparent
+            // Ambient RGB aura
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        accent.copy(alpha = 0.22f * effectivePulse),
+                        Color.Transparent
+                    ),
+                    center = c,
+                    radius = r
                 ),
-                center = c,
-                radius = r * 0.96f
-            ),
-            radius = r * 0.96f,
-            center = c
-        )
-
-        // Outer rotating RGB reactor sweep
-        rotate(degrees = effectiveSpin, pivot = c) {
-            drawRoundRect(
-                brush = Brush.sweepGradient(
-                    colors = listOf(ElectricCyan, CobaltBlue, PlasmaViolet, BrightCyan, ElectricCyan),
-                    center = c
-                ),
-                topLeft = Offset(w * 0.06f, h * 0.06f),
-                size = Size(w * 0.88f, h * 0.88f),
-                cornerRadius = CornerRadius(r * 0.40f, r * 0.40f),
-                style = Stroke(width = 2.6.dp.toPx())
+                radius = r,
+                center = c
             )
+
+            // Outer rotating RGB reactor frame
+            rotate(degrees = effectiveSpin, pivot = c) {
+                drawRoundRect(
+                    brush = Brush.sweepGradient(
+                        colors = listOf(ElectricCyan, CobaltBlue, PlasmaViolet, BrightCyan, ElectricCyan),
+                        center = c
+                    ),
+                    topLeft = Offset(w * 0.04f, h * 0.04f),
+                    size = Size(w * 0.92f, h * 0.92f),
+                    cornerRadius = CornerRadius(r * 0.44f, r * 0.44f),
+                    style = Stroke(width = 2.4.dp.toPx())
+                )
+            }
         }
-
-        // Inner reactor ring
-        drawCircle(
-            color = accent.copy(alpha = 0.55f),
-            radius = r * 0.68f,
-            center = c,
-            style = Stroke(width = 1.4.dp.toPx())
-        )
-
-        // 3D Metallic Z shadow layer
-        val left = w * 0.27f
-        val right = w * 0.73f
-        val top = h * 0.27f
-        val bottom = h * 0.73f
-
-        val shadowPath = Path().apply {
-            moveTo(left + 3.dp.toPx(), top + 3.dp.toPx())
-            lineTo(right + 3.dp.toPx(), top + 3.dp.toPx())
-            lineTo(left + 3.dp.toPx(), bottom + 3.dp.toPx())
-            lineTo(right + 3.dp.toPx(), bottom + 3.dp.toPx())
-        }
-        drawPath(
-            path = shadowPath,
-            color = Color(0xFF001A33),
-            style = Stroke(width = r * 0.24f, cap = StrokeCap.Round, join = StrokeJoin.Bevel)
-        )
-
-        // Main chrome / titanium bevel Z
-        val zPath = Path().apply {
-            moveTo(left, top)
-            lineTo(right, top)
-            lineTo(left, bottom)
-            lineTo(right, bottom)
-        }
-        drawPath(
-            path = zPath,
-            brush = Brush.linearGradient(
-                colors = listOf(Color(0xFFE9F8FF), ElectricCyan, Color(0xFF8DB4DF), CobaltBlue, BrightCyan),
-                start = Offset(left, top),
-                end = Offset(right, bottom)
-            ),
-            style = Stroke(width = r * 0.21f, cap = StrokeCap.Square, join = StrokeJoin.Miter)
-        )
-
-        // Specular electric highlight
-        drawPath(
-            path = zPath,
-            color = Color.White.copy(alpha = 0.65f),
-            style = Stroke(width = r * 0.055f, cap = StrokeCap.Round, join = StrokeJoin.Miter)
-        )
     }
 }
 

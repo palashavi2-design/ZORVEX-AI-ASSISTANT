@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_zorvex_core_1798455583425"
+        android:drawable="@drawable/ic_zorvex_logo_pro_1798536177344"
         android:gravity="center" />
 </layer-list>

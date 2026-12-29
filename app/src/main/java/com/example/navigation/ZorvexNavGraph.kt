@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Memory
@@ -98,6 +99,7 @@ import com.example.ui.components.ConfirmationActionDialog
 import com.example.ui.components.FloatingAssistantSheet
 import com.example.ui.components.RgbEdgeLightingOverlay
 import com.example.ui.components.ZorvexTopBar
+import com.example.ui.screens.AppPluginsScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.AutomationScreen
 import com.example.ui.screens.CameraVisionScreen
@@ -565,6 +567,14 @@ fun ZorvexRootApp(
                                 ToolsHubScreen(settings = settings)
                             }
 
+                            composable(NavRoute.PLUGINS.route) {
+                                AppPluginsScreen(
+                                    settings = settings,
+                                    onToggleYoutubePlugin = { mainViewModel.setYoutubePluginEnabled(it) },
+                                    onToggleYoutubeConfirmLaunch = { mainViewModel.setYoutubeConfirmLaunch(it) }
+                                )
+                            }
+
                             composable(NavRoute.VISION.route) {
                                 CameraVisionScreen(
                                     cameraPermissionGranted = permissions.cameraGranted,
@@ -760,6 +770,7 @@ private fun iconForRoute(route: NavRoute): ImageVector = when (route) {
     NavRoute.CREATIVE_STUDIO -> Icons.Default.AutoAwesome
     NavRoute.EDITING_STUDIO -> Icons.Default.VideoLibrary
     NavRoute.TOOLS_HUB -> Icons.Default.Build
+    NavRoute.PLUGINS -> Icons.Default.Extension
     NavRoute.VISION -> Icons.Default.CameraAlt
     NavRoute.DOCUMENTS -> Icons.Default.Description
     NavRoute.NOTIFICATIONS -> Icons.Default.Notifications

@@ -120,4 +120,71 @@ class ZorvexRobolectricUiTest {
         composeRule.onNodeWithTag("qr_studio_workspace").assertIsDisplayed()
         composeRule.onNodeWithTag("qr_generate_button").assertIsDisplayed()
     }
+
+    @Test
+    fun `app plugin registry is scoped only to youtube and extracts video ids`() {
+        val app = ApplicationProvider.getApplicationContext<ZorvexApplication>()
+        val plugins = app.container.appPluginRegistry.plugins
+        assertEquals(1, plugins.size)
+        assertEquals(com.example.plugins.YouTubeAppPlugin.PLUGIN_ID, plugins.first().metadata.id)
+
+        assertEquals(
+            "dQw4w9WgXcQ",
+            com.example.plugins.YouTubeAppPlugin.extractYouTubeVideoId("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+        )
+        assertEquals(
+            "dQw4w9WgXcQ",
+            com.example.plugins.YouTubeAppPlugin.extractYouTubeVideoId("https://youtu.be/dQw4w9WgXcQ?t=10")
+        )
+        assertEquals(
+            "abc123XYZ00",
+            com.example.plugins.YouTubeAppPlugin.extractYouTubeVideoId("https://www.youtube.com/shorts/abc123XYZ00")
+        )
+        assertEquals(
+            "dQw4w9WgXcQ",
+            com.example.plugins.YouTubeAppPlugin.extractYouTubeVideoId("dQw4w9WgXcQ")
+        )
+    }
+
+    @Test
+    fun `app plugins screen displays youtube controls and studio tabs`() {
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.setContent {
+                ZorvexAiTheme(darkTheme = true) {
+                    com.example.ui.screens.AppPluginsScreen(
+                        settings = com.example.data.preferences.ZorvexSettingsState(),
+                        onToggleYoutubePlugin = {},
+                        onToggleYoutubeConfirmLaunch = {}
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("app_plugins_screen").assertIsDisplayed()
+        composeRule.onNodeWithTag("youtube_plugin_switch").assertIsDisplayed()
+        composeRule.onNodeWithTag("youtube_oauth_connect_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("youtube_confirm_switch").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("yt_tab_upload").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("yt_pick_video_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("yt_tab_edit_studio").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("yt_studio_editor_panel").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("yt_tab_captions").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("yt_caption_content_input").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `youtube full access scopes and studio allowlist are configured`() {
+        val scopes = com.example.plugins.YouTubeOAuthManager.FULL_YOUTUBE_SCOPES
+        assertEquals(3, scopes.size)
+        org.junit.Assert.assertTrue(scopes.contains("https://www.googleapis.com/auth/youtube"))
+        org.junit.Assert.assertTrue(scopes.contains("https://www.googleapis.com/auth/youtube.upload"))
+        org.junit.Assert.assertTrue(scopes.contains("https://www.googleapis.com/auth/youtube.force-ssl"))
+        org.junit.Assert.assertTrue(com.example.security.CommandAllowlist.isAllowed("youtube_studio_manage"))
+        org.junit.Assert.assertTrue(
+            com.example.security.CommandAllowlist.requiresConfirmation("youtube_studio_manage", true)
+        )
+    }
 }

@@ -16,6 +16,10 @@ import com.example.security.CryptoManager
 import com.example.smarthome.SmartHomeEngine
 import com.example.creative.CreativeStudioEngine
 import com.example.editor.VideoEditorEngine
+import com.example.plugins.AppPluginRegistry
+import com.example.plugins.YouTubeAppPlugin
+import com.example.plugins.YouTubeDataApiClient
+import com.example.plugins.YouTubeOAuthManager
 import com.example.tools.ToolsHubEngine
 import com.example.vision.VisionRepository
 import com.example.voice.VoiceEngine
@@ -35,13 +39,20 @@ class AppContainer(context: Context) {
     val automationEngine = AutomationEngine(appContext, database.automationDao(), deviceControlEngine)
     val voiceEngine = VoiceEngine(appContext)
     val wakeWordEngine = WakeWordEngine(appContext)
+    val youTubeOAuthManager = YouTubeOAuthManager(appContext, cryptoManager)
+    val youTubeDataApiClient = YouTubeDataApiClient(appContext)
+    val youTubeAppPlugin = YouTubeAppPlugin(appContext, database.toolHistoryDao())
+    val appPluginRegistry = AppPluginRegistry(youTubeAppPlugin)
     val geminiAiEngine = GeminiAiEngine(
         preferences = preferences,
         deviceControlEngine = deviceControlEngine,
         automationEngine = automationEngine,
         memoryManager = memoryManager,
         smartHomeEngine = smartHomeEngine,
-        securityAuditDao = database.securityAuditDao()
+        securityAuditDao = database.securityAuditDao(),
+        appPluginRegistry = appPluginRegistry,
+        youTubeOAuthManager = youTubeOAuthManager,
+        youTubeDataApiClient = youTubeDataApiClient
     )
     val geminiLiveManager = GeminiLiveManager(appContext, deviceControlEngine)
     val visionRepository = VisionRepository(appContext, geminiAiEngine)

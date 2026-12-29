@@ -65,6 +65,7 @@ enum class NavRoute(
     CREATIVE_STUDIO("creative_studio", "Creative Studio"),
     EDITING_STUDIO("editing_studio", "Editing Studio"),
     TOOLS_HUB("tools_hub", "Tools Hub"),
+    PLUGINS("plugins", "App Plugins"),
     VISION("vision", "Camera Vision"),
     DOCUMENTS("documents", "Documents"),
     NOTIFICATIONS("notifications", "Notifications"),

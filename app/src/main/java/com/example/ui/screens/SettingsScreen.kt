@@ -156,6 +156,7 @@ fun SettingsScreen(
                     OutlinedButton(onClick = { onNavigate(NavRoute.CREATIVE_STUDIO) }) { Text("Creative Studio") }
                     OutlinedButton(onClick = { onNavigate(NavRoute.EDITING_STUDIO) }) { Text("Editing Studio") }
                     OutlinedButton(onClick = { onNavigate(NavRoute.TOOLS_HUB) }) { Text("Tools Hub") }
+                    OutlinedButton(onClick = { onNavigate(NavRoute.PLUGINS) }) { Text("YouTube Plugin") }
                     OutlinedButton(onClick = { onNavigate(NavRoute.NOTIFICATIONS) }) { Text("Notifications") }
                     OutlinedButton(onClick = { onNavigate(NavRoute.SMART_HOME) }) { Text("Smart Home") }
                     OutlinedButton(onClick = { onNavigate(NavRoute.PC_COMPANION) }) { Text("PC Companion") }

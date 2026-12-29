@@ -561,6 +561,8 @@ class ZorvexViewModel(application: Application) : AndroidViewModel(application) 
     fun setRgbEdgeLighting(b: Boolean) = viewModelScope.launch { container.preferences.setRgbEdgeLightingEnabled(b) }
     fun setVoiceResponseEnabled(b: Boolean) = viewModelScope.launch { container.preferences.setVoiceResponseEnabled(b) }
     fun setNotificationSoundEnabled(b: Boolean) = viewModelScope.launch { container.preferences.setNotificationSoundEnabled(b) }
+    fun setYoutubePluginEnabled(b: Boolean) = viewModelScope.launch { container.preferences.setYoutubePluginEnabled(b) }
+    fun setYoutubeConfirmLaunch(b: Boolean) = viewModelScope.launch { container.preferences.setYoutubeConfirmLaunch(b) }
     fun setEditorExportDefaults(res: String, fps: Int, fmt: String) =
         viewModelScope.launch { container.preferences.setEditorExportDefaults(res, fps, fmt) }
     fun updateProfile(name: String, role: String, instructions: String) =

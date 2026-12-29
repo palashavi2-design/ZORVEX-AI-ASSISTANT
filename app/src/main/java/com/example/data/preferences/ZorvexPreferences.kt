@@ -48,7 +48,9 @@ data class ZorvexSettingsState(
     val floatingPosY: Int = 180,
     val editorDefaultResolution: String = "1080p",
     val editorDefaultFps: Int = 30,
-    val editorDefaultFormat: String = "MP4"
+    val editorDefaultFormat: String = "MP4",
+    val youtubePluginEnabled: Boolean = true,
+    val youtubeConfirmLaunch: Boolean = false
 )
 
 class ZorvexPreferences(private val context: Context) {
@@ -85,6 +87,8 @@ class ZorvexPreferences(private val context: Context) {
         val EDITOR_RES = stringPreferencesKey("editor_default_res")
         val EDITOR_FPS = intPreferencesKey("editor_default_fps")
         val EDITOR_FMT = stringPreferencesKey("editor_default_fmt")
+        val YOUTUBE_PLUGIN_ENABLED = booleanPreferencesKey("youtube_plugin_enabled")
+        val YOUTUBE_CONFIRM_LAUNCH = booleanPreferencesKey("youtube_confirm_launch")
     }
 
     val settingsFlow: Flow<ZorvexSettingsState> = context.zorvexDataStore.data.map { prefs ->
@@ -121,7 +125,9 @@ class ZorvexPreferences(private val context: Context) {
             floatingPosY = prefs[Keys.FLOATING_POS_Y] ?: 180,
             editorDefaultResolution = prefs[Keys.EDITOR_RES] ?: "1080p",
             editorDefaultFps = prefs[Keys.EDITOR_FPS] ?: 30,
-            editorDefaultFormat = prefs[Keys.EDITOR_FMT] ?: "MP4"
+            editorDefaultFormat = prefs[Keys.EDITOR_FMT] ?: "MP4",
+            youtubePluginEnabled = prefs[Keys.YOUTUBE_PLUGIN_ENABLED] ?: true,
+            youtubeConfirmLaunch = prefs[Keys.YOUTUBE_CONFIRM_LAUNCH] ?: false
         )
     }
 
@@ -241,5 +247,13 @@ class ZorvexPreferences(private val context: Context) {
             it[Keys.EDITOR_FPS] = fps
             it[Keys.EDITOR_FMT] = format
         }
+    }
+
+    suspend fun setYoutubePluginEnabled(enabled: Boolean) {
+        context.zorvexDataStore.edit { it[Keys.YOUTUBE_PLUGIN_ENABLED] = enabled }
+    }
+
+    suspend fun setYoutubeConfirmLaunch(confirm: Boolean) {
+        context.zorvexDataStore.edit { it[Keys.YOUTUBE_CONFIRM_LAUNCH] = confirm }
     }
 }

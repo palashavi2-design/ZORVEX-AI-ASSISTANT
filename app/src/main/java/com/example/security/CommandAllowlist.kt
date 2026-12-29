@@ -26,7 +26,9 @@ object CommandAllowlist {
         AllowlistedCommand("prepare_sms", "Open SMS composer with recipient and message (user confirmation required)", CommandRiskLevel.SENSITIVE_CONFIRMATION),
         AllowlistedCommand("run_routine", "Execute a saved ZORVEX automation routine", CommandRiskLevel.DEVICE_TOGGLE),
         AllowlistedCommand("save_memory", "Save a user preference or note to AI Memory", CommandRiskLevel.SAFE_READ),
-        AllowlistedCommand("control_smart_home", "Control a paired Home Assistant entity", CommandRiskLevel.SENSITIVE_CONFIRMATION)
+        AllowlistedCommand("control_smart_home", "Control a paired Home Assistant entity", CommandRiskLevel.SENSITIVE_CONFIRMATION),
+        AllowlistedCommand("youtube_plugin_action", "Open, search, or play content using the YouTube App Plugin", CommandRiskLevel.DEVICE_TOGGLE),
+        AllowlistedCommand("youtube_studio_manage", "Modify authenticated YouTube video title, description, tags, privacy settings, or captions", CommandRiskLevel.SENSITIVE_CONFIRMATION)
     ).associateBy { it.name }
 
     fun isAllowed(functionName: String): Boolean = registry.containsKey(functionName)
