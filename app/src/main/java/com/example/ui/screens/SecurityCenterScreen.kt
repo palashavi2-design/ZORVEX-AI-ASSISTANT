@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,10 +19,19 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.core.PermissionStatusSnapshot
+import com.example.core.ensureAndReadAppCheckDebugSecret
 import com.example.data.local.SecurityAuditEntity
 import com.example.data.preferences.ZorvexSettingsState
 import com.example.security.CommandAllowlist
@@ -46,6 +58,16 @@ fun SecurityCenterScreen(
     onClearConversations: () -> Unit,
     onClearMemories: () -> Unit
 ) {
+    val context = LocalContext.current
+    var debugToken by remember { mutableStateOf<String?>(null) }
+    var copiedToken by remember { mutableStateOf(false) }
+
+    if (BuildConfig.DEBUG) {
+        LaunchedEffect(Unit) {
+            debugToken = ensureAndReadAppCheckDebugSecret(context)
+        }
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -77,6 +99,45 @@ fun SecurityCenterScreen(
                 ) {
                     Text("Require Confirmation for Sensitive Actions", style = MaterialTheme.typography.bodyMedium)
                     Switch(checked = settings.confirmSensitiveActions, onCheckedChange = onToggleConfirmSensitive)
+                }
+            }
+        }
+
+        if (BuildConfig.DEBUG) {
+            item {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "Device App Check Debug Token",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = ElectricCyan
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "If running a sideloaded debug APK on your phone, register this token once in Firebase Console → App Check → Apps → Manage debug tokens.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = debugToken ?: "Generating device debug token...",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (debugToken != null) EmeraldPulse else AmberTelemetry
+                    )
+                    if (!debugToken.isNullOrBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                clipboard?.setPrimaryClip(ClipData.newPlainText("App Check Debug Token", debugToken))
+                                copiedToken = true
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("copy_appcheck_debug_token")
+                        ) {
+                            Text(if (copiedToken) "Copied Debug Token" else "Copy Device Debug Token")
+                        }
+                    }
                 }
             }
         }

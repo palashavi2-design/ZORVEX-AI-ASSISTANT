@@ -8,6 +8,8 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val TAG = "AppCheckInit"
 
@@ -67,3 +69,32 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         Log.e(TAG, "Failed to initialize Firebase App Check", e)
     }
 }
+
+suspend fun ensureAndReadAppCheckDebugSecret(context: Context): String? {
+    if (!BuildConfig.DEBUG) return null
+    return try {
+        val appContext = context.applicationContext
+        if (FirebaseApp.getApps(appContext).isEmpty()) {
+            FirebaseApp.initializeApp(appContext)
+        }
+        val persistenceKey = FirebaseApp.getInstance().persistenceKey
+        val prefs = appContext.getSharedPreferences(
+            "$DEBUG_STORE_PREFIX$persistenceKey",
+            Context.MODE_PRIVATE
+        )
+        val existing = prefs.getString(DEBUG_SECRET_KEY, null)?.takeIf { it.isNotBlank() }
+        if (existing != null) return existing
+
+        try {
+            withTimeoutOrNull(1500L) {
+                FirebaseAppCheck.getInstance().getAppCheckToken(false).await()
+            }
+        } catch (_: Exception) {
+        }
+        prefs.getString(DEBUG_SECRET_KEY, null)?.takeIf { it.isNotBlank() }
+    } catch (e: Exception) {
+        Log.w(TAG, "Unable to read App Check debug secret", e)
+        null
+    }
+}
+

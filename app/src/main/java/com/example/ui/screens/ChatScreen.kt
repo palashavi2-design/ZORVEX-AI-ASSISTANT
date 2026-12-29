@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -34,6 +37,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,12 +46,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.core.SupportedLanguage
+import com.example.core.ensureAndReadAppCheckDebugSecret
+import kotlinx.coroutines.launch
 import com.example.data.local.ChatMessageEntity
 import com.example.data.local.ChatSessionEntity
 import com.example.data.preferences.ZorvexSettingsState
@@ -75,6 +84,9 @@ fun ChatScreen(
 ) {
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var copiedDebugToken by remember { mutableStateOf(false) }
 
     val micLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -240,17 +252,44 @@ fun ChatScreen(
                 }
                 is ChatSendState.Error -> {
                     item {
+                        val isAppCheckError = BuildConfig.DEBUG &&
+                            sendState.message.contains("app check", ignoreCase = true)
                         Surface(
                             shape = RoundedCornerShape(14.dp),
                             color = CrimsonAlert.copy(alpha = 0.16f),
                             border = BorderStroke(1.dp, CrimsonAlert)
                         ) {
-                            Text(
-                                text = sendState.message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = CrimsonAlert,
-                                modifier = Modifier.padding(12.dp)
-                            )
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Text(
+                                    text = sendState.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = CrimsonAlert
+                                )
+                                if (isAppCheckError) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        text = "On a personal phone running a debug APK, copy this device token and add it in Firebase Console → App Check → Apps → Manage debug tokens.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = {
+                                            scope.launch {
+                                                val token = ensureAndReadAppCheckDebugSecret(context)
+                                                if (!token.isNullOrBlank()) {
+                                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                                    clipboard?.setPrimaryClip(ClipData.newPlainText("App Check Debug Token", token))
+                                                    copiedDebugToken = true
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("chat_copy_debug_token")
+                                    ) {
+                                        Text(if (copiedDebugToken) "Debug Token Copied" else "Copy Phone Debug Token")
+                                    }
+                                }
+                            }
                         }
                     }
                 }
